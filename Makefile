@@ -5,7 +5,7 @@ Q1_SOURCES = src/question1/main.cu src/question1/simulation.cu src/question1/out
 Q1_HEADERS = include/question1.cuh include/hull_white.cuh
 Q1_LDLIBS = -lcurand
 
-Q2_SOURCES = src/question2/main.cu src/question2/recover_theta.cu src/question2/io.cpp
+Q2_SOURCES = src/question2/main.cu src/question2/recover_theta.cu src/question2/price_option.cu src/question2/io.cpp
 Q2_HEADERS = include/question2.cuh include/question1.cuh include/hull_white.cuh
 
 .PHONY: all clean
