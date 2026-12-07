@@ -102,7 +102,7 @@ __global__ void price_option_kernel(
 // 3. Première réduction : somme par bloc
 // ============================================================
 
-__global__ void reduce_payoffs_kernel(
+extern __global__ void reduce_payoffs_kernel(
     const double* payoffs,
     double* partial_sums,
     std::uint64_t num_paths
@@ -143,7 +143,7 @@ __global__ void reduce_payoffs_kernel(
 // 4. Réduction finale : somme de tous les blocs
 // ============================================================
 
-__global__ void finalize_payoffs_kernel(
+extern __global__ void finalize_payoffs_kernel(
     const double* partial_sums,
     double* result,
     std::uint64_t num_blocks
