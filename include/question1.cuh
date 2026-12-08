@@ -11,7 +11,7 @@ namespace question1 {
 // Require num_paths, num_steps > 0; finite t_max > 0; supported GPU block size.
 struct SimulationConfig {
     std::uint64_t num_paths = 1000000;
-    int num_steps = 1000;
+    int num_steps = 4000;
     double t_max = 10.0;
     std::uint64_t seed = 42;
     int threads_per_block = 256;
