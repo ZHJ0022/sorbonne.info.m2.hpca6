@@ -14,7 +14,7 @@ Q3_HEADERS = include/question3.cuh $(Q2_HEADERS)
 
 .PHONY: all clean
 
-all: question1 question2
+all: question1 question2 question3
 
 question1: $(Q1_SOURCES) $(Q1_HEADERS)
 	$(NVCC) $(NVCCFLAGS) $(Q1_SOURCES) -o $@ $(Q1_LDLIBS)
