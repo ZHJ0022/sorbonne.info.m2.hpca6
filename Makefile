@@ -14,7 +14,7 @@ Q3_HEADERS = include/question3.cuh $(Q2_HEADERS)
 
 .PHONY: all clean question1 question2 question3
 
-all: question1 question2
+all: question1 question2 question3
 
 question1: build/question1
 question2: build/question2
