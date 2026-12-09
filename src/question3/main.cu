@@ -34,6 +34,8 @@ question3::VegaCoefficients make_vega_coefficients(
     return derivatives;
 }
 
+
+// Bundle the inputs for pricing the bond option at a given sigma.
 struct PricingInputs {
     question1::SimulationConfig config;
     question1::TransitionCoefficients coefficients;
