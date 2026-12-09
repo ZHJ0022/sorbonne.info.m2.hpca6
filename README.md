@@ -10,12 +10,16 @@ Requires `nvcc` with C++17 support, `make`, and an NVIDIA GPU.
 
 Run from the project directory:
 ```bash
-make
-./question1
+make question1 question2 question3
+./build/question1
+./build/question2
+./build/question3
 ```
 
-Output: `question1.csv`.
+Question 1 writes `results/question1.csv`, read by Questions 2 and 3.
 Columns `T,P,f`: maturity, zero coupon bond price, and forward rate.
+Question 2 writes `results/question2_theta.csv`.
+Question 3 prints both Vega estimates.
 
 Compare the CSV with the analytical model (requires Python 3 and Matplotlib):
 ```bash
@@ -24,5 +28,5 @@ python3 scripts/analyze_question1.py
 
 Outputs: `results/question1.png` and `results/question1_summary.txt`.
 
-Clean the executable with `make clean`.
+Remove the executables in `build/` with `make clean`.
 

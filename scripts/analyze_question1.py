@@ -42,7 +42,7 @@ def reference(t):
 def main():
     # Read the existing CSV.
     time, price, forward = [], [], []
-    with (ROOT / "question1.csv").open(newline="") as file:
+    with (ROOT / "results" / "question1.csv").open(newline="") as file:
         for row in csv.DictReader(file):
             time.append(float(row["T"]))
             price.append(float(row["P"]))
