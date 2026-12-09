@@ -38,6 +38,7 @@ int main() {
         const int mid = static_cast<int>((curve.time.size() - 1) / 2);
 
         question1::SimulationConfig config;
+        config.num_paths = 5000000;
         config.t_max = curve.time[mid];
         config.num_steps = mid;
 
