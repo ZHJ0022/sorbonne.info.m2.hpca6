@@ -1,4 +1,4 @@
-NVCC = nvcc
+NVCC ?= $(or $(shell command -v nvcc 2>/dev/null),$(wildcard /usr/local/cuda/bin/nvcc),nvcc)
 NVCCFLAGS = -std=c++17 -Iinclude
 
 Q1_SOURCES = src/question1/main.cu src/question1/simulation.cu src/question1/output.cpp
@@ -12,13 +12,22 @@ Q2_HEADERS = include/question2.cuh include/question1.cuh include/hull_white.cuh
 Q3_SOURCES = src/question3/main.cu src/question3/pathwise_vega.cu $(Q2_COMMON_SOURCES)
 Q3_HEADERS = include/question3.cuh $(Q2_HEADERS)
 
-.PHONY: all clean question1 question2 question3
+.PHONY: all clean question1 question2 question3 run_q1 run_q2 run_q3
 
 all: question1 question2 question3
 
 question1: build/question1
 question2: build/question2
 question3: build/question3
+
+run_q1: question1
+	./build/question1
+
+run_q2: question2
+	./build/question2
+
+run_q3: question3
+	./build/question3
 
 build:
 	mkdir -p $@
