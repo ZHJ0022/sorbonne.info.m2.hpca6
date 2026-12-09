@@ -10,6 +10,7 @@ namespace {
 
 question3::VegaCoefficients make_vega_coefficients(
     const question1::SimulationConfig& config, double a, double sigma, double bond_b) {
+    // Precompute the sigma derivatives while holding the market curve fixed.
     const double dt = config.t_max / config.num_steps;
     question3::VegaCoefficients derivatives;
 
@@ -27,6 +28,7 @@ question3::VegaCoefficients make_vega_coefficients(
             sigma / (a * a) * step_factor * (-std::expm1(-a * (s + t)));
     }
 
+    // With P, f, and B fixed, only the variance term in log(A) depends on sigma.
     derivatives.log_bond_a_derivative =
         -bond_b * bond_b * sigma * (-std::expm1(-2 * a * config.t_max)) / (2 * a);
     return derivatives;
@@ -43,6 +45,7 @@ struct PricingInputs {
 
 PricingInputs prepare_inputs(const question1::Curve& curve, double a, double sigma) {
     const double dt = curve.time[1] - curve.time[0];
+    // Recalibrate theta for this sigma using the same forward curve.
     const auto theta = question2::recover_theta(curve.forward_rate, dt, a, sigma);
 
     // The CSV reader checks that the midpoint is year 5.
@@ -86,18 +89,21 @@ double price_option(const PricingInputs& inputs) {
 
 int main() {
     try {
-        const auto curve = question2::read_curve_csv("question1.csv");
+        // Use the Question 1 market curve for both Vega estimates.
+        const auto curve = question2::read_curve_csv("results/question1.csv");
         const hull_white::Parameters model;
         const auto base = prepare_inputs(curve, model.a, model.sigma);
         const double price = price_option(base);
         std::cout << "Option price (sigma=" << model.sigma << "): " << price << '\n';
 
+        // Use the same seed and path indices for both sides of the central difference.
         const double h = 0.001;
         const double price_up = price_option(prepare_inputs(curve, model.a, model.sigma + h));
         const double price_down = price_option(prepare_inputs(curve, model.a, model.sigma - h));
         const double vega_fd = (price_up - price_down) / (2.0 * h);
         std::cout << "Finite-difference Vega: " << vega_fd << '\n';
 
+        // Evaluate the pathwise derivative at the baseline sigma.
         const auto derivatives =
             make_vega_coefficients(base.config, model.a, model.sigma, base.bond_b);
         const double vega_pathwise = question3::pathwise_vega(

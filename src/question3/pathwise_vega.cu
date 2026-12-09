@@ -29,6 +29,7 @@ __global__ void vega_kernel(
     double decay, double noise_stddev, double noise_stddev_derivative,
     double bond_a, double bond_b, double strike, double log_bond_a_derivative,
     unsigned long long seed) {
+    // One thread per path, with the same Philox stream as in Question 2(b).
     const std::uint64_t path_id =
         static_cast<std::uint64_t>(blockIdx.x) * blockDim.x + threadIdx.x;
     if (path_id >= num_paths) return;
@@ -36,26 +37,31 @@ __global__ void vega_kernel(
     curandStatePhilox4_32_10_t rng;
     curand_init(seed, path_id, 0ULL, &rng);
     double r = initial_rate;
+    // u = dr/dsigma, initially zero because the initial rate is fixed.
     double u = 0.0;
     double integral = 0.0;
     double integral_derivative = 0.0;
 
     for (int k = 0; k < num_steps; ++k) {
+        // Use the same Gaussian draw for the rate and its derivative.
         const double G = curand_normal_double(&rng);
         const double r_next = decay * r + drift[k] + noise_stddev * G;
         const double u_next = decay * u + drift_derivative[k] + noise_stddev_derivative * G;
+        // Integrate the rate and its derivative by the trapezoidal rule.
         integral += 0.5 * dt * (r + r_next);
         integral_derivative += 0.5 * dt * (u + u_next);
         r = r_next;
         u = u_next;
     }
 
+    // At option expiry, only paths with bond price above the strike contribute.
     const double bond = bond_a * exp(-bond_b * r);
     if (bond <= strike) {
         contributions[path_id] = 0.0;
         return;
     }
     const double bond_derivative = bond * (log_bond_a_derivative - bond_b * u);
+    // Product rule: include the derivatives of both the payoff and the discount factor.
     contributions[path_id] = exp(-integral) *
         (bond_derivative - integral_derivative * (bond - strike));
 }
@@ -97,6 +103,7 @@ double pathwise_vega(const question1::SimulationConfig& config,
         bond_a, bond_b, strike, derivatives.log_bond_a_derivative, config.seed);
     check_cuda(cudaGetLastError());
 
+    // Reuse the two GPU reductions from Question 2(b) to sum the path derivatives.
     question2::reduce_payoffs_kernel<<<blocks, threads, shared_bytes>>>(
         contributions.data().get(), partial.data().get(), config.num_paths);
     check_cuda(cudaGetLastError());

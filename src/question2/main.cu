@@ -9,11 +9,11 @@
 
 int main() {
     try {
-        // Question 1 grid
-        const auto curve = question2::read_curve_csv("question1.csv");
+        // Read the bond prices and forward rates from Question 1.
+        const auto curve = question2::read_curve_csv("results/question1.csv");
         const double dt = curve.time[1] - curve.time[0];
 
-        // Recover theta (equation 10)
+        // Q2(a): recover theta on the GPU from the forward curve (equation 10).
         const hull_white::Parameters model;
         const auto theta = question2::recover_theta(
             curve.forward_rate, dt, model.a, model.sigma
@@ -23,7 +23,7 @@ int main() {
         const char* output = "results/question2_theta.csv";
         question2::write_theta_csv(output, curve.time, theta);
 
-        // Compare with the two linear segments (equation 7)
+        // Compute the RMSE against the piecewise-linear theta in equation (7).
         double sum_squared_error = 0.0;
         for (std::size_t k = 0; k < theta.size(); ++k) {
             const double error = theta[k] - hull_white::theta(curve.time[k]);
@@ -34,14 +34,14 @@ int main() {
                   << std::sqrt(sum_squared_error / theta.size())
                   << '\n' << "CSV: " << output << '\n';
 
-        // 2(b): option expiry at the midpoint of the 0-10 year grid
+        // Q2(b): simulate only to option expiry (year 5 on the 0-10 grid).
         const int mid = static_cast<int>((curve.time.size() - 1) / 2);
 
         question1::SimulationConfig config;
         config.t_max = curve.time[mid];
         config.num_steps = mid;
 
-        // Exact transition for linear interpolation of recovered theta
+        // Set the decay and Gaussian noise scale shared by all time steps.
         question1::TransitionCoefficients coeff;
         coeff.decay = std::exp(-model.a * dt);
         coeff.noise_stddev = model.sigma *
@@ -51,6 +51,7 @@ int main() {
 
         coeff.drift.resize(config.num_steps);
 
+        // Integrate the linearly interpolated theta on each step.
         for (int k = 0; k < config.num_steps; ++k) {
             const double slope = (theta[k + 1] - theta[k]) / dt;
             coeff.drift[k] =
@@ -64,9 +65,11 @@ int main() {
         const double bond_b =
             -std::expm1(-model.a * (maturity - expiry)) / model.a;
 
+        // Short-rate variance at option expiry.
         const double rate_variance = model.sigma * model.sigma *
             (-std::expm1(-2 * model.a * expiry)) / (2 * model.a);
 
+        // Build A from P(0,10), P(0,5), and f(0,5).
         const double bond_a =
             curve.bond_price.back() / curve.bond_price[mid] *
             std::exp(
@@ -81,10 +84,8 @@ int main() {
                   << ", B=" << bond_b
                   << ", K=" << strike << '\n';
 
-        // ====================================================
-        // 2(b): GPU Monte-Carlo option pricing
-        // ====================================================
-
+        // Price the option on the GPU by averaging discounted payoffs.
+        // The initial short rate is f(0,0), the first point of the input curve.
         const double option_price = question2::price_option(
             config,
             curve.forward_rate[0],

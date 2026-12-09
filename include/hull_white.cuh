@@ -62,7 +62,12 @@ inline question1::TransitionCoefficients make_transition_coefficients(
     }
 
     question1::TransitionCoefficients c;
+
+
+    // Weight of the current rate in the next time step.
     c.decay = std::exp(-p.a * dt);
+
+    // Standard deviation of the Gaussian shock over one time step.
     c.noise_stddev = p.sigma *
         std::sqrt(-std::expm1(-2.0 * p.a * dt) / (2.0 * p.a));
     if (!std::isfinite(c.decay) || !std::isfinite(c.noise_stddev) ||
@@ -70,10 +75,13 @@ inline question1::TransitionCoefficients make_transition_coefficients(
         throw std::runtime_error("invalid transition coefficients");
     }
 
+
+    // Precompute one drift integral per time step.
     c.drift.resize(config.num_steps);
     for (int k = 0; k < config.num_steps; ++k) {
         double s = k * dt;
         double t = (k + 1) * dt;
+        // Use the exact grid endpoint for the last step.
         if (k == config.num_steps - 1) {
             t = config.t_max;
         }
@@ -83,6 +91,7 @@ inline question1::TransitionCoefficients make_transition_coefficients(
         } else if (s >= 5.0) {
             c.drift[k] = linear_integral(s, t, 0.001, p.a);
         } else {
+            // Split at year 5 and decay the first part from year 5 to t.
             c.drift[k] = std::exp(-p.a * (t - 5.0)) *
                 linear_integral(s, 5.0, 0.0014, p.a) +
                 linear_integral(5.0, t, 0.001, p.a);

@@ -19,6 +19,8 @@ void write_csv(const std::string& filename, const Curve& curve) {
     }
 
     file << "T,P,f\n";
+    
+    // Keep enough digits to recover the original double values when reading the CSV.
     file << std::setprecision(17);
 
     // main.cu supplies N+1 ordered points, including T=0 and T_max.
