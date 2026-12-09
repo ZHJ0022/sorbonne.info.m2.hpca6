@@ -8,12 +8,21 @@ Estimate zero-coupon bond prices and forward rates on [0,10].
 
 Requires `nvcc` with C++17 support, `make`, and an NVIDIA GPU.
 
-Run from the project directory:
+Build and run each question from the project directory:
 ```bash
-make question1 question2 question3
-./build/question1
-./build/question2
-./build/question3
+make run_q1
+make run_q2
+make run_q3
+```
+
+Each run target builds its executable if needed before running it.
+
+To build a single question without running it, use the corresponding command:
+
+```bash
+make question1
+make question2
+make question3
 ```
 
 Question 1 writes `results/question1.csv`, read by Questions 2 and 3.
